@@ -22,7 +22,7 @@ function App() {
 
         try {
             const response = await fetch(
-                `http://localhost:5000/api/auth/${endpoint}`,
+              `https://login-page-1-75my.onrender.com/api/auth/${endpoint}`,
                 {
                     method: 'POST',
                     headers: {
