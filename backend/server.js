@@ -6,40 +6,84 @@ import dotenv from "dotenv";
 import dns from "node:dns";
 import authRoutes from "./routes/auth.js";
 
+// Load environment variables
 dotenv.config();
 
-// Use Google's DNS
+// DNS configuration
 dns.setServers(["8.8.8.8"]);
 
+// Create Express application
 const app = express();
 
-app.use(cors({
-    origin: "http://localhost:5173"
-}));
+// Port configuration
+const PORT = process.env.PORT || 5000;
 
+// CORS configuration
+app.use(
+    cors({
+        origin: [
+            "http://localhost:5173",
+            "https://login-information.vercel.app"
+        ],
+        methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        credentials: true
+    })
+);
+
+// Middleware
 app.use(express.json());
 
-// Test route
+// Home route - Backend testing
 app.get("/", (req, res) => {
-    res.send("Backend is working!");
+    res.status(200).send("Backend is working successfully!");
+});
+
+// API testing route
+app.get("/api", (req, res) => {
+    res.status(200).json({
+        message: "Login API is running successfully!"
+    });
 });
 
 // Authentication routes
 app.use("/api/auth", authRoutes);
 
-// Connect to MongoDB Atlas
+// Handle unknown routes
+app.use((req, res) => {
+    res.status(404).json({
+        success: false,
+        message: "API route not found"
+    });
+});
+
+// Global error handler
+app.use((err, req, res, next) => {
+    console.error("Server Error:", err.message);
+
+    res.status(500).json({
+        success: false,
+        message: "Internal Server Error"
+    });
+});
+
+// Connect MongoDB and start server
 const startServer = async () => {
     try {
+        if (!process.env.MONGO_URI) {
+            throw new Error("MONGO_URI is missing in environment variables");
+        }
+
         await mongoose.connect(process.env.MONGO_URI);
 
         console.log("MongoDB Atlas Connected Successfully");
 
-        app.listen(process.env.PORT || 5000, () => {
-            console.log("Server running on port 5000");
+        app.listen(PORT, "0.0.0.0", () => {
+            console.log(`Server running on port ${PORT}`);
         });
 
     } catch (error) {
-        console.error("MongoDB Connection Error:", error.message);
+        console.error("Startup Error:", error.message);
+        process.exit(1);
     }
 };
 
